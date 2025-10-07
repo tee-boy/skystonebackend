@@ -1,6 +1,5 @@
 import { supabase } from "../services/supabase.js";
-import { password, harshPassword } from "../utils/password.js";
-
+import { hashPassword, comparePassword } from "../utils/hash.js";
 
 // Register full user (all fields collected in frontend)
 export async function registerUser(req, res) {
@@ -14,13 +13,19 @@ return res.status(400).json({ success: false, error: "Missing required fields" }
 }
 
 // Hash password and pin (pin optional)
+const hashedPassword = await hashPassword(password);
 const hashedPin = pin ? await hashPassword(pin) : null;
 
 
 // Insert to supabase
 const { data, error } = await supabase
 .from("users")
-.insert([{ name, lastname, phone, email, password: hashedPassword, pin: hashedPin }])
+.insert([{ name, 
+    lastname, 
+    phone, 
+    email, 
+    password: hashedPassword, 
+    pin: hashedPin }])
 .select("*")
 .single();
 
@@ -29,7 +34,6 @@ if (error) {
 // Unique constraint error on email
 return res.status(400).json({ success: false, error: error.message });
 }
-
 
 // Do not return hashed password/pin in response
 const user = { 
@@ -80,7 +84,7 @@ res.status(500).json({ success: false, error: "Internal server error" });
 }
 
 // Signin email and password or phone and password
-export async function loginUser (req, res) {
+export async function loginUserPhoneOrPassword (req, res) {
     try {
         const {email, phone, password} = req.body
 
@@ -130,7 +134,7 @@ export async function loginUser (req, res) {
         email: data.email };
     res.json({ success: true, user });
     } catch (err) {
-    console.error("loginUser error:", err);
+    console.error("loginUserPhoneOrPassword error:", err);
     res.status(500).json({ success: false, error: "Internal server error" });
     }
     }
